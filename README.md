@@ -25,6 +25,56 @@ With [Upptime](https://upptime.js.org), you can get your own unlimited and free 
 
 [**Visit our status website →**](https://Estetify.github.io/estetify-status)
 
+## How this repository works
+
+**Upptime's part.** Upptime's workflows (`.github/workflows/*.yml` except `estetify-site.yml`)
+check the URLs in `.upptimerc.yml` every 5 minutes, commit the results to `history/`, open an
+issue labelled `status` when a service goes down or slows down, and close it when it recovers.
+Its nightly "Update Template CI" rewrites only those eight workflow files and prunes `api/`,
+`graphs/` and `history/`. Upptime also still builds its own site to the `gh-pages` branch;
+GitHub Pages ignores that branch.
+
+**Our part.** The public page is built by `site/` (plain Node, no dependencies) and deployed
+by `.github/workflows/estetify-site.yml` with the official Pages actions. Upptime's own page
+called the GitHub API from every visitor's browser, 60 requests per hour per IP without a
+token, so about 15 views before an error page. Ours is static: the workflow reads issues,
+comments and response times with its own `GITHUB_TOKEN` and renders everything into HTML
+plus `data.json`; visitors only ever load files from this site.
+
+It rebuilds after every Upptime run, on incident and maintenance issue activity, on pushes to
+`site/`, `assets/` or `.upptimerc.yml`, and hourly as a fallback. `node --test site/test/*.test.mjs`
+runs before every deploy, so a broken build never replaces the live page. Build locally with
+`GITHUB_TOKEN=$(gh auth token) node site/fetch.mjs --out /tmp/api.json && node site/build.mjs --api /tmp/api.json --out _site`.
+
+**Post an incident update.** Comment on the open `status` issue (they are locked, so only
+members can). The page shows the comment as written, signed "Zespół Estetify", within a few
+minutes. Write it in Polish; Markdown bold, italics, code and links work.
+
+**Schedule maintenance.** Open an issue labelled `maintenance`. Its title and text are shown
+on the page; the times go in an HTML comment (UTC, ISO 8601), with the affected slugs:
+
+```
+Aktualizacja bazy danych, rezerwacje mogą chwilę nie działać.
+<!--
+start: 2027-01-10T22:00:00Z
+end: 2027-01-10T23:00:00Z
+expectedDown: app, self-booking
+-->
+```
+
+Upptime then opens no incident for those services in that window and closes the issue at
+`end`.
+
+**Token.** Upptime's workflows push with the `GH_PAT` secret, which expires on 2027-12-08.
+When it lapses Upptime stops checking and committing; the page keeps working on old data and
+says so ("Brak aktualnych danych" after 30 minutes without a check). Our workflow uses only
+`GITHUB_TOKEN` and is not affected.
+
+**Custom domain.** Change `SITE_URL` in `site/config.mjs` to `https://status.estetify.pl`,
+set the domain in the repository's Pages settings, and replace
+`https://estetify.github.io/estetify-status` in `.upptimerc.yml` (site icons used by the
+README, and Upptime's own unused site build).
+
 ## 📄 License
 
 - Powered by: [Upptime](https://github.com/upptime/upptime)

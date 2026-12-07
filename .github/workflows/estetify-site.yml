@@ -1,0 +1,86 @@
+# Builds and deploys Estetify's own status page (site/) from Upptime's data. Upptime keeps
+# monitoring, history and incident issues; its own site build still runs and pushes the
+# gh-pages branch, which GitHub Pages ignores since the source is "GitHub Actions".
+#
+# This file is not one of Upptime's eight template workflows, so its nightly
+# "Update Template CI" leaves it alone. It never commits, so it cannot retrigger Upptime.
+name: Estetify site
+
+on:
+  workflow_run:
+    # Upptime's runs that check or change data. Each one refreshes "ostatnie sprawdzenie".
+    workflows: ["Uptime CI", "Response Time CI", "Summary CI", "Setup CI"]
+    types: [completed]
+  issues:
+    types: [opened, edited, closed, reopened, labeled, unlabeled, deleted]
+  issue_comment:
+    types: [created, edited, deleted]
+  push:
+    branches: [master]
+    paths:
+      - "site/**"
+      - "assets/**"
+      - ".upptimerc.yml"
+      - ".github/workflows/estetify-site.yml"
+  schedule:
+    # Fallback if no Upptime run triggered a build; 03:17 also refetches a full year.
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: estetify-site
+  # A newer run waits for the current deploy instead of cancelling it half-way.
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  build:
+    name: Test and build
+    runs-on: ubuntu-latest
+    # Issues and comments from anyone trigger the workflow; only incident and
+    # maintenance issues are worth a build.
+    if: >-
+      (github.event_name != 'issues' && github.event_name != 'issue_comment') ||
+      contains(github.event.issue.labels.*.name, 'status') ||
+      contains(github.event.issue.labels.*.name, 'maintenance')
+    permissions:
+      contents: read
+      issues: read
+      actions: read # time of the last Upptime run ("ostatnie sprawdzenie")
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Test the generator
+        run: node --test site/test/*.test.mjs
+      - name: Read issues, comments and response times
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          full=""
+          if [ "$EVENT" = "workflow_dispatch" ] || { [ "$EVENT" = "schedule" ] && [ "$(date -u +%H)" = "03" ]; }; then full="--full"; fi
+          node site/fetch.mjs --repo . --out "$RUNNER_TEMP/api-data.json" $full
+      - name: Build
+        run: node site/build.mjs --repo . --api "$RUNNER_TEMP/api-data.json" --out _site
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
