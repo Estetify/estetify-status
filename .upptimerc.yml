@@ -42,12 +42,17 @@ status-website:
   # is repointed (slice 4): then `cname: status.estetify.pl` replaces `baseUrl`.
   baseUrl: /estetify-status
   name: Status Estetify
-  # Paths are relative to the page's <base href>, so they keep working after the cname switch.
-  themeUrl: estetify-theme.css
-  logoUrl: logo.svg
+  # Files from assets/ are linked by absolute URL on the public origin. The site build
+  # (Sapper export) crawls every same-host <link href>, <a href> and <img src> before
+  # assets/ is copied in: a relative link to a file that exists only in assets/ is exported
+  # as a 404 directory of that name and the copy then fails (EISDIR, run 47930289686).
+  # Other hosts are not crawled. WHEN status.estetify.pl REPLACES baseUrl, CHANGE THESE FOUR
+  # URLS to https://status.estetify.pl/... in the same commit.
+  themeUrl: https://estetify.github.io/estetify-status/estetify-theme.css
+  logoUrl: https://estetify.github.io/estetify-status/logo.svg
   hideNavTitle: true
-  favicon: logo-192.png
-  faviconSvg: favicon.svg
+  favicon: https://estetify.github.io/estetify-status/logo-192.png
+  faviconSvg: https://estetify.github.io/estetify-status/favicon.svg
   introTitle: Czy Estetify działa?
   introMessage: "Co kilka minut sprawdzamy aplikację, rezerwacje online, SMS-y i stronę estetify.pl. Jeśli tutaj wszystko działa, a u Ciebie coś nie, napisz do nas: [biuro@estetify.pl](mailto:biuro@estetify.pl)."
   navbar:
