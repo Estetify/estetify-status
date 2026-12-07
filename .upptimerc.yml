@@ -1,0 +1,43 @@
+# Estetify status page. Probes run from GitHub Actions every 5 minutes; alerting stays on
+# Route 53 and CloudWatch (estetify-infra, live/prod/us-east-1/uptime), so no notifications.
+owner: Estetify
+repo: estetify-status
+user-agent: Estetify
+
+# Strict allowlist: the workflows pass no repository secret except GH_PAT.
+secrets: []
+
+# Names are the owner's decision (same as the AppSignal page). Slugs are fixed so a rename
+# keeps the history files, graphs and issue labels.
+sites:
+  - name: App
+    slug: app
+    url: https://app.estetify.pl/health/ready
+  - name: SelfBooking
+    slug: self-booking
+    url: https://book.estetify.pl/health/ready
+  - name: SMS
+    slug: sms
+    url: https://app.estetify.pl/health/sms
+  - name: Website
+    slug: website
+    url: https://www.estetify.pl/
+
+# The repository's description is managed in estetify-infra (github-org unit); topics and
+# homepage are left alone so that plan stays clean.
+skipDescriptionUpdate: true
+skipTopicsUpdate: true
+skipHomepageUpdate: true
+
+status-website:
+  # Temporary address https://estetify.github.io/estetify-status/ until status.estetify.pl
+  # is repointed (slice 4): then `cname: status.estetify.pl` replaces `baseUrl`.
+  baseUrl: /estetify-status
+  name: Estetify
+  navbar:
+    - title: Status
+      href: /
+  # Not indexed while it lives on the temporary github.io address.
+  metaTags:
+    - name: "robots"
+      content: "noindex"
