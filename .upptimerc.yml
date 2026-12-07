@@ -10,19 +10,26 @@ secrets: []
 # Slugs are fixed so a rename keeps the history files, graphs and issue labels.
 # PROPOSAL for the owner: Polish display names (were App, SelfBooking, SMS, Website, the
 # names on the AppSignal page). A name also goes into the title of new incident issues.
+# `icon` replaces Upptime's default lookup on icons.duckduckgo.com, which has no icon for
+# book. and www.estetify.pl (console 404s) and is a third-party request from every visitor.
+# The theme hides these icons; the README shows them. Change the URL with the domain.
 sites:
   - name: Aplikacja
     slug: app
     url: https://app.estetify.pl/health/ready
+    icon: https://estetify.github.io/estetify-status/logo-192.png
   - name: Rezerwacje online
     slug: self-booking
     url: https://book.estetify.pl/health/ready
+    icon: https://estetify.github.io/estetify-status/logo-192.png
   - name: SMS
     slug: sms
     url: https://app.estetify.pl/health/sms
+    icon: https://estetify.github.io/estetify-status/logo-192.png
   - name: Strona estetify.pl
     slug: website
     url: https://www.estetify.pl/
+    icon: https://estetify.github.io/estetify-status/logo-192.png
 
 # The repository's description is managed in estetify-infra (github-org unit); topics and
 # homepage are left alone so that plan stays clean.
