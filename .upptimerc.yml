@@ -7,19 +7,20 @@ user-agent: Estetify
 # Strict allowlist: the workflows pass no repository secret except GH_PAT.
 secrets: []
 
-# Names are the owner's decision (same as the AppSignal page). Slugs are fixed so a rename
-# keeps the history files, graphs and issue labels.
+# Slugs are fixed so a rename keeps the history files, graphs and issue labels.
+# PROPOSAL for the owner: Polish display names (were App, SelfBooking, SMS, Website, the
+# names on the AppSignal page). A name also goes into the title of new incident issues.
 sites:
-  - name: App
+  - name: Aplikacja
     slug: app
     url: https://app.estetify.pl/health/ready
-  - name: SelfBooking
+  - name: Rezerwacje online
     slug: self-booking
     url: https://book.estetify.pl/health/ready
   - name: SMS
     slug: sms
     url: https://app.estetify.pl/health/sms
-  - name: Website
+  - name: Strona estetify.pl
     slug: website
     url: https://www.estetify.pl/
 
@@ -29,15 +30,152 @@ skipDescriptionUpdate: true
 skipTopicsUpdate: true
 skipHomepageUpdate: true
 
+# Colours of the response-time chart on a component page (drawn in the browser by
+# Chart.js): fill-chart-series (primary/600) and fill-chart-series-muted (primary/500) at 25 %.
+# The small graphs on the home page are PNGs drawn in CI in fixed colours; the theme
+# recolours them with the #ef-graph filter below.
+graphBorderColor: "#7e7148"
+graphBackgroundColor: "rgba(158, 141, 90, 0.25)"
+
 status-website:
   # Temporary address https://estetify.github.io/estetify-status/ until status.estetify.pl
   # is repointed (slice 4): then `cname: status.estetify.pl` replaces `baseUrl`.
   baseUrl: /estetify-status
-  name: Estetify
+  name: Status Estetify
+  # Paths are relative to the page's <base href>, so they keep working after the cname switch.
+  themeUrl: estetify-theme.css
+  logoUrl: logo.svg
+  hideNavTitle: true
+  favicon: logo-192.png
+  faviconSvg: favicon.svg
+  introTitle: Czy Estetify działa?
+  introMessage: "Co kilka minut sprawdzamy aplikację, rezerwacje online, SMS-y i stronę estetify.pl. Jeśli tutaj wszystko działa, a u Ciebie coś nie, napisz do nas: [biuro@estetify.pl](mailto:biuro@estetify.pl)."
   navbar:
-    - title: Status
-      href: /
+    - title: Otwórz aplikację
+      href: https://app.estetify.pl
+    - title: estetify.pl
+      href: https://www.estetify.pl
+  # SVG filter that maps the CI graphs' fixed teal (line #1abc9c, area #89e0cf) to the brand:
+  # line -> fill-chart-series (primary/600), area -> fill-chart-series-muted (primary/500) at 22 %.
+  # The red channel is snapped to the two source colours first, so the line survives the
+  # downscaling of the 600 x 400 PNG instead of blending into the area.
+  # The <noscript> line is the only content a visitor without JavaScript would otherwise miss.
+  customBodyHtml: >-
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="ef-graph" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="discrete" tableValues="0.102 0.102 0.537 0.537 0.537"/></feComponentTransfer><feColorMatrix type="matrix" values="0.2883 0 0 0 0.4647 0.2522 0 0 0 0.4174 0.1620 0 0 0 0.2659 -1.793 0 0 1.183 0"/></filter></svg><noscript><p class="ef-noscript">Status usług wczytuje się przez JavaScript. Włącz go w przeglądarce, żeby zobaczyć aktualny stan.</p></noscript>
+  css: "html body article.graph::before{filter:url(#ef-graph)}"
+  # Upptime 1.17.0 always renders <html lang=en> and writes incident titles and resolution
+  # comments in English. This sets the page language and translates those fixed phrases.
+  js: |
+    (function () {
+      document.documentElement.lang = "pl";
+      var rules = [
+        [/^\s*(✅|🛑|⚠️?)[\s ]*/, ""],
+        [/ is down$/, ": awaria"],
+        [/ has degraded performance$/, ": spowolnienie"],
+        [/^Resolved:$/, "Rozwiązane:"],
+        [/ is back up in $/, " znowu działa, zmiana "],
+        [/ performance has improved in $/, " znowu działa szybko, zmiana "]
+      ];
+      function fix(root) {
+        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), node;
+        while ((node = walker.nextNode())) {
+          var text = node.nodeValue, before = text;
+          for (var i = 0; i < rules.length; i++) text = text.replace(rules[i][0], rules[i][1]);
+          if (text !== before) node.nodeValue = text;
+        }
+      }
+      new MutationObserver(function (records) {
+        records.forEach(function (record) {
+          if (record.type === "characterData") fix(record.target.parentNode || record.target);
+          record.addedNodes.forEach(function (added) { fix(added.nodeType === 3 ? added.parentNode : added); });
+        });
+      }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+      document.addEventListener("DOMContentLoaded", function () { fix(document.body); });
+    })();
   # Not indexed while it lives on the temporary github.io address.
   metaTags:
     - name: "robots"
       content: "noindex"
+
+# Polish strings for the status page and the README (keys of upptime/status-page i18n.yml
+# plus the README keys of uptime-monitor). Plain hyphen only, gender-neutral.
+i18n:
+  locale: pl-PL
+  activeIncidents: Trwające problemy
+  allSystemsOperational: Wszystko działa
+  incidentReport: "Szczegóły zdarzenia #$NUMBER →"
+  activeIncidentSummary: "Od $DATE, aktualizacji: $POSTS"
+  incidentTitle: "Zdarzenie #$NUMBER"
+  incidentDetails: Szczegóły zdarzenia
+  incidentFixed: Naprawione
+  incidentOngoing: Trwa
+  incidentOpenedAt: Początek
+  incidentClosedAt: Koniec
+  incidentViewOnGitHub: Zapis zdarzenia na GitHubie
+  incidentCommentSummary: "$DATE, $AUTHOR"
+  incidentBack: "← Wszystkie usługi"
+  pastIncidents: Ostatnie zdarzenia
+  pastIncidentsResolved: "Rozwiązane w $MINUTES min, aktualizacji: $POSTS"
+  liveStatus: Status usług
+  overallUptime: "Dostępność: $UPTIME"
+  overallUptimeTitle: Dostępność
+  averageResponseTime: "Czas odpowiedzi: $TIME ms"
+  averageResponseTimeTitle: Średni czas odpowiedzi
+  sevelDayResponseTime: Czas odpowiedzi w ostatnich pomiarach
+  responseTimeMs: Czas odpowiedzi (ms)
+  up: Działa
+  down: Awaria
+  degraded: Spowolnienie
+  ms: " ms"
+  loading: Wczytywanie
+  navGitHub: GitHub
+  footer: "Estetify · [estetify.pl](https://www.estetify.pl) · [biuro@estetify.pl](mailto:biuro@estetify.pl)"
+  rateLimitExceededTitle: Za dużo odświeżeń
+  rateLimitExceededIntro: Ta strona pobiera dane z GitHuba, a GitHub pozwala na 60 zapytań na godzinę z jednego adresu IP. Limit się wyczerpał, więc status wróci najpóźniej za godzinę.
+  rateLimitExceededWhatDoesErrorMean: Skąd ten komunikat?
+  rateLimitExceededErrorMeaning: Status usług pochodzi z publicznego API GitHuba. GitHub ogranicza liczbę zapytań z jednego adresu IP do 60 na godzinę.
+  rateLimitExceededErrorHowCanFix: Co teraz?
+  rateLimitExceededErrorFix: Wróć za godzinę. Jeśli masz konto na GitHubie, dodaj osobisty token dostępu, a limit wzrośnie do 5000 zapytań na godzinę.
+  rateLimitExceededGeneratePAT: Jak utworzyć token dostępu
+  rateLimitExceededHasSet: Token dostępu jest zapisany.
+  rateLimitExceededRemoveToken: Usuń token
+  rateLimitExceededGitHubPAT: Token dostępu GitHub
+  rateLimitExceededCopyPastePAT: Wklej token
+  rateLimitExceededSaveToken: Zapisz token
+  errorTitle: Nie udało się wczytać statusu
+  errorIntro: Nie pobraliśmy aktualnych danych o usługach.
+  errorText: Spróbuj ponownie za chwilę.
+  errorHome: Wczytaj ponownie
+  pastScheduledMaintenance: Zakończone prace serwisowe
+  scheduledMaintenance: Planowane prace serwisowe
+  scheduledMaintenanceSummaryStarted: "Od $DATE, potrwają $DURATION min"
+  scheduledMaintenanceSummaryStarts: "Start $DATE, potrwają $DURATION min"
+  startedAt: Rozpoczęte
+  startsAt: Początek
+  duration: Czas trwania
+  durationMin: "$DURATION min"
+  incidentCompleted: Zakończone
+  incidentScheduled: Zaplanowane
+  duration24H: 24 h
+  duration7D: 7 dni
+  duration30D: 30 dni
+  duration1Y: Rok
+  durationAll: Od początku
+  # README only (uptime-monitor summary)
+  url: Adres
+  status: Status
+  history: Historia
+  responseTime: Czas odpowiedzi
+  responseTimeGraphAlt: Wykres czasu odpowiedzi
+  responseTimeDay: Czas odpowiedzi, 24 h
+  responseTimeWeek: Czas odpowiedzi, 7 dni
+  responseTimeMonth: Czas odpowiedzi, 30 dni
+  responseTimeYear: Czas odpowiedzi, rok
+  uptime: Dostępność
+  uptimeDay: Dostępność, 24 h
+  uptimeWeek: Dostępność, 7 dni
+  uptimeMonth: Dostępność, 30 dni
+  uptimeYear: Dostępność, rok
+  degradedPerformance: Spowolnienie
+  partialOutage: Częściowa awaria
+  completeOutage: Awaria wszystkich usług

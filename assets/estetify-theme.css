@@ -1,0 +1,726 @@
+/*
+ * Estetify theme for the Upptime status page (@upptime/status-page 1.17.0).
+ * Values are the Estetify design system tokens (design-system/2026-05-07-design-system.md,
+ * Light mode); each custom property is named after its token. The page is light only: the
+ * wordmark is dark and the signet may not be recoloured, so there is no dark variant.
+ *
+ * Upptime links this file before its own global.css, so rules that compete with global.css
+ * or with the components' scoped styles start with `html body` or carry !important.
+ */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/inter-latin-400.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/inter-latin-ext-400.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/inter-latin-500.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/inter-latin-ext-500.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/inter-latin-600.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/inter-latin-ext-600.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Playfair Display";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/playfair-display-latin-600.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Playfair Display";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/playfair-display-latin-ext-600.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Mapped tokens, Light mode */
+  --surface: #ffffff;                  /* white */
+  --surface-raised: #ffffff;           /* white */
+  --surface-subtle: #faf9f9;           /* neutral/50 */
+  --surface-muted: #f4f4f3;            /* neutral/100 */
+  --surface-hover: #faf9f9;            /* neutral/50 */
+  --surface-brand-subtle: #f7f6f2;     /* primary/100 */
+  --surface-success-subtle: #dff2e5;   /* success/100 */
+  --surface-warning-subtle: #f6e8d5;   /* warning/100 */
+  --surface-error-subtle: #f9dede;     /* error/100 */
+  --text: #1e1c1b;                     /* neutral/900 */
+  --text-heading: #0c0b0b;             /* neutral/950 */
+  --text-muted: #605a56;               /* neutral/600 */
+  --text-link: #5f5536;                /* primary/700 */
+  --text-accent: #7e7148;              /* primary/600 */
+  --text-on-brand: #fbfaf8;            /* primary/50 */
+  --text-success: #407754;             /* success/600 */
+  --text-warning: #975135;             /* warning/700 */
+  --text-error: #bc4949;               /* error/600 */
+  --text-on-success-subtle: #32483b;   /* success/800 */
+  --text-on-warning-subtle: #794635;   /* warning/800 */
+  --text-on-error-subtle: #813232;     /* error/800 */
+  --border: #e9e8e7;                   /* neutral/200 */
+  --border-subtle: #f4f4f3;            /* neutral/100 */
+  --border-strong: #d4d2d0;            /* neutral/300 */
+  --border-brand: #7e7148;             /* primary/600 */
+  --border-warning: #c97c45;           /* warning/500 */
+  --fill-brand: #7e7148;               /* primary/600 */
+  --fill-brand-hover: #5f5536;         /* primary/700 */
+  --fill-error: #bc4949;               /* error/600 */
+  --fill-success: #568f6b;             /* success/500, status dot */
+
+  /* Effect style shadow-card (Light) */
+  --shadow-card: 0 1px 2px 0 #0c0b0b0f, inset 0 1px 0 0 #ffffff08;
+
+  /* Radius, shape mode Miękkie */
+  --radius-default: 4px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-full: 9999px;
+
+  /* Typography */
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-heading: "Playfair Display", ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+
+  /* Upptime theme variables (see upptime/status-page static/themes/light.css) */
+  --body-background-color: var(--surface-subtle);
+  --body-text-color: var(--text);
+  --card-background-color: var(--surface-raised);
+  --card-border-color: var(--border);
+  --nav-background-color: var(--surface);
+  --nav-border-bottom-color: var(--border);
+  --nav-current-border-bottom-color: var(--border-brand);
+  --up-border-left-color: var(--border);
+  --down-border-left-color: var(--border);
+  --degraded-border-left-color: var(--border);
+  --down-background-color: var(--surface-error-subtle);
+  --tag-color: var(--text);
+  --tag-up-background-color: var(--surface-success-subtle);
+  --tag-down-background-color: var(--surface-error-subtle);
+  --tag-degraded-background-color: var(--surface-warning-subtle);
+  --change-background-color: var(--surface-brand-subtle);
+  --error-button-border-color: var(--fill-brand);
+  --error-button-background-color: var(--fill-brand);
+  --error-button-color: var(--text-on-brand);
+  --submit-button-border-color: var(--fill-brand);
+  --submit-button-background-color: var(--fill-brand);
+  --submit-button-color: var(--text-on-brand);
+  --code-color: var(--text);
+  --code-background-color: var(--surface-muted);
+  --graph-opacity: 1;
+  --graph-filter: none;
+}
+
+/* ---------- Base ---------- */
+
+/* Footer at the bottom of short pages */
+html body #sapper { min-height: 100vh; display: flex; flex-direction: column; }
+html body #sapper > main { flex: 1 0 auto; width: 100%; }
+
+html body {
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--text);
+  background: var(--surface-subtle);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+  padding-bottom: 0;
+}
+
+html body .container {
+  max-width: 816px; /* container/md 768 + 2 x spacing 6 */
+  padding: 0 24px;
+}
+
+html body a {
+  color: var(--text-link);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+html body :focus-visible {
+  outline: 2px solid var(--border-brand); /* focus ring: border-brand, focus/width 2 */
+  outline-offset: 2px;                    /* focus/offset 2 */
+  border-radius: var(--radius-default);
+}
+
+html body h1,
+html body h2,
+html body h3,
+html body h4 {
+  color: var(--text-heading);
+}
+
+/* Page title: Display/sm desktop, Display/xs mobile */
+html body main h1 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 30px;
+  line-height: 36px;
+  letter-spacing: 0;
+  margin: 0 0 12px;
+}
+html body main h1 p { margin: 0; }
+html body main h1 a { color: inherit; text-decoration: none; }
+
+/* Section titles: caps label, Text/xs SemiBold */
+html body main h2 {
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 18px;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 40px 0 12px;
+}
+
+/* Date headings inside incident lists: Text/sm Medium */
+html body main h3 {
+  opacity: 1;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin: 20px 0 8px;
+}
+
+html body h4 {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+
+/* ---------- Navigation ---------- */
+
+html body nav {
+  font-weight: 400;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 48px;
+  padding: 0;
+}
+html body nav .container { min-height: 64px; }
+html body nav .logo {
+  margin-right: 16px;
+  padding: 0 !important;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--text-muted);
+}
+html body nav .logo img {
+  height: 26px !important;
+  width: auto;
+  margin: 0 !important;
+  border-radius: 0 !important;
+}
+/* "Status" label next to the wordmark: tag style, Text/xs Medium on surface-muted */
+html body nav .logo::after {
+  content: "Status";
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  transform: translateY(2px);
+}
+html body nav ul { gap: 4px; }
+html body nav ul a {
+  padding: 8px 12px !important;
+  border-radius: var(--radius-lg);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+html body nav ul a:hover { background: var(--surface-muted); color: var(--text); }
+html body nav [aria-current] { border-bottom: 0; }
+
+/* Shown only without JavaScript (customBodyHtml) */
+.ef-noscript {
+  margin: 0;
+  padding: 12px 24px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 20px;
+  background: var(--surface-warning-subtle);
+  color: var(--text-on-warning-subtle);
+}
+
+/* ---------- Intro ---------- */
+
+html body main > header { margin-bottom: 32px; }
+html body main > header p.lead {
+  font-size: 18px;            /* Text/lg Regular */
+  line-height: 28px;
+  color: var(--text-muted);
+  margin: 0;
+  max-width: 60ch;
+}
+
+/* ---------- Cards ---------- */
+
+html body article {
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+  padding: 20px 24px;
+  color: var(--text);
+}
+html body article + article { margin-top: 12px; }
+html body article.up,
+html body article.down,
+html body article.degraded { border-left-width: 1px; border-left-color: var(--border) !important; }
+html body article.link:hover { background: var(--surface-hover); }
+html body article.link:focus-within { outline: 2px solid var(--border-brand); outline-offset: 2px; }
+html body article.link a:focus-visible { outline: none; }
+html body article h4 a { color: var(--text-heading); text-decoration: none; }
+
+/* Status badge: Badge pattern, text + glyph, never colour alone. Active incidents need no
+   badge: their title already ends in ": awaria" or ": spowolnienie". */
+html body article.graph h4::after {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 10px;
+  padding: 1px 8px;
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  vertical-align: 2px;
+}
+html body article.graph.up h4::after {
+  content: "\2713\00a0 Działa";
+  background: var(--surface-success-subtle);
+  color: var(--text-on-success-subtle);
+}
+html body article.graph.down h4::after {
+  content: "\00d7\00a0 Awaria";
+  background: var(--surface-error-subtle);
+  color: var(--text-on-error-subtle);
+}
+html body article.graph.degraded h4::after {
+  content: "!\00a0 Spowolnienie";
+  background: var(--surface-warning-subtle);
+  color: var(--text-on-warning-subtle);
+}
+
+/* Site favicons are fetched from a third-party icon service; the badge replaces them */
+html body article .icon { display: none !important; }
+
+/* ---------- Overall status banner ("Wszystko działa") ---------- */
+
+html body main > article.up:not(.link) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 24px;
+  margin-bottom: 8px;
+  background: var(--surface-success-subtle);
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--text-on-success-subtle);
+  font-size: 18px;          /* Text/lg SemiBold */
+  line-height: 28px;
+  font-weight: 600;
+}
+html body main > article.up:not(.link)::before {
+  content: "\2713";
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  background: var(--fill-success);
+  color: var(--text-on-brand);
+  font-size: 15px;
+  line-height: 1;
+}
+
+/* ---------- Active incidents ---------- */
+
+html body article.down-active {
+  background: var(--surface-error-subtle) !important;
+  border-color: transparent !important;
+  box-shadow: none;
+  color: var(--text-on-error-subtle);
+}
+html body article.down-active.degraded {
+  background: var(--surface-warning-subtle) !important;
+  color: var(--text-on-warning-subtle);
+}
+html body article.down-active h4 { color: inherit; }
+html body article.down-active a { color: inherit; font-weight: 500; }
+html body article.down-active div { font-size: 14px; line-height: 20px; }
+
+/* ---------- Live status: period switch (Segmented control) ---------- */
+
+html body .f.changed,
+html body main > div.f {
+  margin-top: 40px;
+  margin-bottom: 12px;
+  gap: 12px;
+}
+html body main > div.f h2 { margin: 0; }
+html body form.r {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-muted);
+  border-radius: var(--radius-lg);
+}
+html body form.r > div { position: relative; }
+/* Upptime hides the radios with display:none, which also takes them out of the tab order */
+html body form.r input {
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+html body form.r label {
+  display: block;
+  margin: 0 !important;
+  padding: 4px 12px;
+  border-radius: 6px; /* radius md */
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500 !important;
+  color: var(--text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+html body form.r input:checked + label {
+  background: var(--surface-raised);
+  color: var(--text-heading);
+  box-shadow: var(--shadow-card), 0 0 0 1px var(--border);
+}
+html body form.r input:focus-visible + label {
+  outline: 2px solid var(--border-brand);
+  outline-offset: 1px;
+}
+
+/* ---------- Live status cards with the response-time graph ---------- */
+
+html body article.graph {
+  background-image: none !important;
+  min-height: 72px;
+  padding-right: calc(38% + 40px);
+}
+html body article.graph::before {
+  content: "";
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  bottom: 20px;
+  width: 38%;
+  border-bottom: 1px solid var(--border);
+  background-image: var(--background);
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: 100% 100%;
+  /* Recoloured to the brand by the #ef-graph SVG filter; that rule lives in the inline
+     `css` of .upptimerc.yml, in the same document as the filter (customBodyHtml). */
+  pointer-events: none;
+}
+html body article.graph > div {
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--text-muted);
+}
+html body article.graph .data,
+html body dl dd {
+  font-variant-numeric: tabular-nums;
+}
+html body article.graph .data {
+  color: var(--text);
+  font-weight: 500;
+  padding: 1px 4px;
+  margin-left: -4px;
+  border-radius: var(--radius-default);
+}
+
+/* ---------- Past incidents ---------- */
+
+html body article.down:not(.graph):not(.down-active) h4 { font-weight: 500; }
+html body article.down:not(.graph):not(.down-active) h4::before {
+  content: "\00d7";
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-right: 8px;
+  border-radius: var(--radius-full);
+  background: var(--surface-error-subtle);
+  color: var(--text-on-error-subtle);
+  font-size: 13px;
+  line-height: 1;
+  vertical-align: 1px;
+}
+html body article.down.degraded:not(.graph):not(.down-active) h4::before {
+  content: "!";
+  background: var(--surface-warning-subtle);
+  color: var(--text-on-warning-subtle);
+}
+html body article.down:not(.graph):not(.down-active) > .f > div:first-child > div {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-muted);
+  padding-left: 28px;
+}
+html body article.down:not(.graph) .f.r a,
+html body article.down-active .f.r a {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+/* ---------- Component page ---------- */
+
+html body main > section > h1 .tag,
+html body main > h2 .tag,
+html body .tag {
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  padding: 2px 10px;
+  margin-left: 12px;
+  border-radius: var(--radius-full);
+  vertical-align: 6px;
+}
+html body .tag.up,
+html body .tag.closed { color: var(--text-on-success-subtle); }
+html body .tag.down,
+html body .tag.open { color: var(--text-on-error-subtle); }
+/* Upptime prints its "down" text on a degraded component; the label is replaced here */
+html body .tag.degraded { color: transparent; font-size: 0; padding: 0; }
+html body .tag.degraded::after {
+  content: "!\00a0 Spowolnienie";
+  display: inline-block;
+  font-size: 12px;
+  line-height: 18px;
+  padding: 2px 10px;
+  color: var(--text-on-warning-subtle);
+}
+html body .tag.up::before,
+html body .tag.closed::before { content: "\2713\00a0"; }
+html body .tag.down::before,
+html body .tag.open::before { content: "\00d7\00a0"; }
+html body .tag.degraded::before { content: ""; }
+
+/* Key figures: Text/xs caps label + Text/2xl SemiBold value */
+html body main dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto auto;
+  grid-auto-flow: column;
+  column-gap: 1px;
+  margin: 24px 0 8px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+html body main dl dt {
+  padding: 16px 24px 0;
+  font-size: 12px;
+  line-height: 18px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+html body main dl dd {
+  margin: 0;
+  padding: 4px 24px 18px;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  color: var(--text-heading);
+}
+html body main dl dd:nth-of-type(2) { box-shadow: -1px 0 0 var(--border); }
+html body main dl dt:nth-of-type(2) { box-shadow: -1px 0 0 var(--border); }
+
+/* The client-side response-time chart (colours come from graphBorderColor/graphBackgroundColor) */
+html body main section:has(canvas) {
+  margin-top: 8px;
+  padding: 20px 24px 16px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+}
+html body main section:has(canvas) h2 { margin-top: 0; }
+html body main section canvas { max-width: 100%; height: auto !important; }
+
+/* ---------- Incident page ---------- */
+
+html body main > h2:first-child {
+  font-family: var(--font-heading);
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text-heading);
+  margin: 0 0 8px;
+}
+html body main > section > .f > dl { flex: 1 1 320px; }
+html body main > section > .f > .r { padding-left: 16px; font-size: 14px; }
+html body main > footer { margin-top: 24px; font-size: 14px; }
+html body main > footer a { text-decoration: none; font-weight: 500; }
+
+/* ---------- Error and rate-limit pages ---------- */
+
+html body a.error-button,
+html body .submit-button {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;                 /* control/md */
+  padding: 0 16px !important;
+  border-radius: var(--radius-lg) !important;
+  border: 0 !important;
+  background: var(--fill-brand) !important;
+  color: var(--text-on-brand) !important;
+  font-weight: 500;
+  font-size: 16px;
+  text-decoration: none;
+  box-shadow: var(--shadow-card);
+}
+html body a.error-button:hover,
+html body .submit-button:hover { background: var(--fill-brand-hover) !important; }
+html body input[type="text"],
+html body input[type="password"] {
+  font: inherit;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+
+/* ---------- Loading ---------- */
+
+html body .loading svg { stroke: #c1b695; } /* primary/400 */
+
+/* ---------- Footer ---------- */
+
+html body > div > footer,
+html body #sapper > footer {
+  opacity: 1;
+  margin-top: 64px;
+  padding: 24px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-muted);
+}
+html body #sapper > footer p { margin: 0; }
+html body #sapper > footer a { color: var(--text-muted); }
+html body #sapper > footer a:hover { color: var(--text-link); }
+
+/* ---------- Mobile ---------- */
+
+@media (max-width: 640px) {
+  html body .container { padding: 0 16px; }
+  html body nav { margin-bottom: 32px; }
+  html body nav .container { min-height: 56px; }
+  html body nav .logo img { height: 22px !important; }
+  html body nav ul a { padding: 6px 8px !important; font-size: 13px; }
+  html body main h1,
+  html body main > h2:first-child { font-size: 24px; line-height: 32px; } /* Display/xs */
+  html body main > header p.lead { font-size: 16px; line-height: 24px; }
+  html body main > div.f { flex-direction: column; align-items: flex-start; }
+  html body form.r { width: 100%; justify-content: space-between; }
+  html body form.r > div { flex: 1 1 auto; }
+  html body form.r label { padding: 4px 6px; text-align: center; font-size: 13px; }
+  html body article { padding: 16px; }
+  html body article.graph { padding: 16px 16px 92px; min-height: 0; }
+  html body article.graph::before {
+    top: auto;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    width: auto;
+    height: 60px;
+  }
+  html body main dl dt { padding: 14px 16px 0; }
+  html body main dl dd { padding: 2px 16px 14px; font-size: 20px; line-height: 30px; }
+  html body article.down:not(.graph) .f { gap: 4px; }
+  html body article.down:not(.graph):not(.down-active) .f.r { padding-left: 28px; }
+}
+
+/* ---------- Motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html body *,
+  html body *::before,
+  html body *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+  /* The SMIL spinner ignores CSS animation rules; show a static label instead */
+  html body .loading svg { display: none; }
+  html body .loading::after {
+    content: "Wczytywanie\2026";
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+}
