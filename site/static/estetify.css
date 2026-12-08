@@ -157,7 +157,9 @@ h3 { font-size: 16px; line-height: 24px; font-weight: 600; }
 .chart-zero { border-top: 0; }
 .chart-tick { position: absolute; right: 100%; transform: translateY(-50%); padding-right: 8px; font-size: 11px; line-height: 14px; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dot { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: var(--radius-full); background: var(--surface); border: 1.5px solid var(--fill-chart-series); }
+.dot-lone { width: 8px; height: 8px; margin: -4px 0 0 -4px; background: var(--fill-chart-series); }
 .chart-x { display: flex; justify-content: space-between; margin-left: 48px; padding-top: 4px; font-size: 11px; line-height: 14px; color: var(--text-muted); }
+.chart-note { margin: 4px 0 0 48px; font-size: 11px; line-height: 14px; color: var(--text-muted); }
 .chart-empty { margin: 8px 0 0; padding: 14px 16px; font-size: 14px; line-height: 20px; color: var(--text-muted); background: var(--surface-subtle); border-radius: var(--radius-lg); }
 
 /* 90-day strip */

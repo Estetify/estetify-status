@@ -86,10 +86,10 @@ export const dayStrip = (dailyMinutesDown, monitoringStart, now, days = DAYS_IN_
 };
 
 const PERIODS = {
-  day: { ms: DAY, uptime: "uptimeDay", time: "timeDay" },
-  week: { ms: 7 * DAY, uptime: "uptimeWeek", time: "timeWeek" },
-  month: { ms: 30 * DAY, uptime: "uptimeMonth", time: "timeMonth" },
-  year: { ms: 365 * DAY, uptime: "uptimeYear", time: "timeYear" },
+  day: { ms: DAY, uptime: "uptimeDay" },
+  week: { ms: 7 * DAY, uptime: "uptimeWeek" },
+  month: { ms: 30 * DAY, uptime: "uptimeMonth" },
+  year: { ms: 365 * DAY, uptime: "uptimeYear" },
 };
 export const PERIOD_KEYS = Object.keys(PERIODS);
 
@@ -162,9 +162,11 @@ export const buildModel = (input) => {
     for (const [key, p] of Object.entries(PERIODS)) {
       const since = new Date(now.getTime() - p.ms).toISOString();
       const points = series.filter(([t]) => t >= since);
+      // The average is taken from the same points the chart draws. Upptime's own figure
+      // (summary.json timeDay etc.) is computed once a day and lags the chart.
       periods[key] = {
         uptime: percent(sum[p.uptime]),
-        avgMs: Number.isFinite(sum[p.time]) && sum[p.time] > 0 ? sum[p.time] : null,
+        avgMs: points.length ? Math.round(points.reduce((a, q) => a + q[1], 0) / points.length) : null,
         series: points,
       };
     }
@@ -175,7 +177,14 @@ export const buildModel = (input) => {
       since: hist.startTime || null,
       lastChange: hist.lastUpdated || null,
       uptimeAll: percent(sum.uptime),
-      avgMsAll: Number.isFinite(sum.time) && sum.time > 0 ? sum.time : null,
+      // While monitoring is younger than the year of points we keep, "since the start" is
+      // the year's average; later only Upptime's own figure covers it.
+      avgMsAll:
+        firstSeen && now - new Date(firstSeen) <= PERIODS.year.ms
+          ? periods.year.avgMs
+          : Number.isFinite(sum.time) && sum.time > 0
+            ? sum.time
+            : null,
       periods,
       days: dayStrip(sum.dailyMinutesDown, firstSeen, now),
     };

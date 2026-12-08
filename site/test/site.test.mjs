@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { build } from "../build.mjs";
+import { chart } from "../lib/chart.mjs";
 import { buildModel, dayStrip, overallState, parseMaintenance, parseSites, seriesFromCommits } from "../lib/data.mjs";
 import { duration, markdown, percent } from "../lib/format.mjs";
 import { componentPage, homePage, incidentPage } from "../lib/render.mjs";
@@ -163,5 +164,90 @@ test("full build: every page and file, only same-origin resources, no GitHub API
   }
   const data = JSON.parse(readFileSync(join(out, "data.json"), "utf8"));
   assert.equal(data.components.length, 4);
-  assert.ok(data.components[0].series.length > 0);
+  assert.equal(data.components[0].series, undefined, "data.json is polled every minute and carries no series");
+  const series = JSON.parse(readFileSync(join(out, "series.json"), "utf8"));
+  assert.deepEqual(Object.keys(series), ["app", "self-booking", "sms", "website"]);
+  assert.ok(series.app.length > 0);
+});
+
+// Chart helpers: a series of [iso, ms] at the given minutes before NOW.
+const at = (...minutesAgo) => minutesAgo.map((m, i) => [new Date(fx.NOW.getTime() - m * 60000).toISOString(), 300 + i * 10]);
+const paths = (html) => {
+  const d = (cls) => new RegExp(`class="${cls}" d="([^"]*)"`).exec(html)?.[1] || "";
+  return { line: d("line"), area: d("area"), dots: (html.match(/class="dot[ "]/g) || []).length, lone: (html.match(/dot-lone/g) || []).length };
+};
+const dayChart = (points) => chart(points, { from: new Date(fx.NOW.getTime() - 864e5), label: "ostatnie 24 godziny" });
+
+test("chart: points more than 150 min apart are not joined, by line or fill", () => {
+  // Four points a few minutes apart, then 9.5 hours without a measurement, then one more:
+  // the shape of the first day of data on the live page.
+  const html = dayChart(at(630, 606, 603, 599, 60));
+  const { line, area, dots } = paths(html);
+  assert.equal((line.match(/M/g) || []).length, 1, "one line segment for the first four points");
+  assert.equal((line.match(/L/g) || []).length, 3);
+  assert.equal((area.match(/Z/g) || []).length, 1, "the fill closes under the first segment only");
+  assert.equal(dots, 5);
+  assert.equal(paths(html).lone, 1, "the fifth point, with no neighbour, is drawn as a solid dot");
+  assert.match(html, /Przerwa w linii oznacza brak pomiaru czasu odpowiedzi, a nie awarię\./);
+
+  // Hourly points with one missed run (2 h apart) stay one line; two missed runs (3 h) break it.
+  assert.equal((paths(dayChart(at(600, 540, 480, 360, 300))).line.match(/M/g) || []).length, 1);
+  assert.equal((paths(dayChart(at(600, 540, 360, 300))).line.match(/M/g) || []).length, 2);
+  assert.doesNotMatch(dayChart(at(600, 540, 480, 360, 300)), /Przerwa w linii/);
+});
+
+test("chart: only isolated points, no line and no fill, every one a dot", () => {
+  const html = dayChart(at(1200, 900, 600, 300));
+  const { line, area, dots } = paths(html);
+  assert.equal(line, "");
+  assert.equal(area, "");
+  assert.equal(dots, 4);
+  assert.equal(paths(html).lone, 4);
+});
+
+test("chart: one point in the period is said in words, none is an empty state", () => {
+  assert.match(dayChart(at(60)), /Jeden pomiar w tym okresie: 300 ms/);
+  assert.doesNotMatch(dayChart(at(60)), /<svg/);
+  assert.match(dayChart([]), /Brak pomiarów w tym okresie\./);
+});
+
+test("chart: the x axis ends at the last measurement, and the right label says so", () => {
+  const html = dayChart(at(600, 540, 480));
+  const xs = [...paths(html).line.matchAll(/[ML]([\d.]+),/g)].map((m) => Number(m[1]));
+  assert.equal(xs.at(-1), 100, "the last point sits on the right edge");
+  assert.equal(xs[0], 0, "the axis starts at the first measurement when monitoring began within the period");
+  // 480 min before 12:00 UTC is 04:00 UTC, 05:00 in Warsaw.
+  assert.match(html, /<span>Ostatni pomiar: 20 gru, 05:00<\/span>/);
+});
+
+test("chart: a year of hourly points is averaged into at most 240 drawn points", () => {
+  const year = Array.from({ length: 8760 }, (_, i) => [new Date(fx.NOW.getTime() - (8760 - i) * 3600000).toISOString(), 400]);
+  const html = chart(year, { from: new Date(fx.NOW.getTime() - 365 * 864e5), label: "ostatni rok" });
+  const { line } = paths(html);
+  assert.equal((line.match(/M/g) || []).length, 1, "hourly data is one continuous line");
+  assert.ok((line.match(/L/g) || []).length < 240);
+  assert.ok(html.length < 20000, `chart is ${html.length} bytes`);
+});
+
+test("periods: each tab holds only its window, and its average is of those points", () => {
+  const input = fx.allUp();
+  // Hourly for the last 2 days, daily before that for 60 days.
+  const hourly = Array.from({ length: 48 }, (_, i) => [new Date(fx.NOW.getTime() - (48 - i) * 3600000).toISOString(), 100]);
+  const daily = Array.from({ length: 60 }, (_, i) => [new Date(fx.NOW.getTime() - (62 - i) * 864e5).toISOString(), 400]);
+  input.series.app = [...daily, ...hourly];
+  const app = model(input).components.find((c) => c.slug === "app");
+  const since = (d) => new Date(fx.NOW.getTime() - d * 864e5).toISOString();
+  assert.equal(app.periods.day.series.length, 24);
+  assert.ok(app.periods.day.series.every(([t]) => t >= since(1)));
+  assert.equal(app.periods.week.series.length, 48 + 5);
+  assert.equal(app.periods.month.series.length, 48 + 28);
+  assert.equal(app.periods.year.series.length, 48 + 60);
+  assert.equal(app.periods.day.avgMs, 100);
+  assert.equal(app.periods.week.avgMs, Math.round((48 * 100 + 5 * 400) / 53));
+  assert.equal(app.periods.year.avgMs, Math.round((48 * 100 + 60 * 400) / 108));
+  // The figure shown above each tab's chart is that tab's average.
+  const html = homePage(model(input), fx.NOW);
+  assert.match(html, /pv-day">\s*<div><dt>Dostępność<\/dt><dd>[^<]*<\/dd><\/div>\s*<div><dt>Średni czas odpowiedzi<\/dt><dd>100 ms</);
+  assert.equal(app.avgMsAll, app.periods.year.avgMs, "monitoring younger than a year: since the start is the year");
+  assert.equal(model(fx.noData()).components[0].periods.week.avgMs, null);
 });

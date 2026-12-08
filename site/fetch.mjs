@@ -6,7 +6,8 @@
 //
 // Requests per run: 2 issue lists, 1 to 5 pages of comments, 2 workflow-run lookups and,
 // per component, the commits of history/<slug>.yml since the newest point already
-// published in data.json (normally 1 request). --full refetches a year of commits.
+// published in series.json (normally 1 request). --full refetches a year of commits (up to
+// about 90 requests per component at an hourly cadence).
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -51,15 +52,18 @@ const yearAgo = new Date(now.getTime() - YEAR).toISOString();
 const sites = parseSites(readFileSync(join(values.repo, ".upptimerc.yml"), "utf8"));
 
 // The previous snapshot from the live site: its series let us fetch only new commits.
+// series.json since the series moved out of data.json; data.json is read once more for the
+// first build after that change.
+const valid = (s) => Array.isArray(s) && s.every((p) => typeof p[0] === "string" && Number.isFinite(p[1]));
 let previous = {};
 if (!values.full) {
   try {
-    const res = await fetch(`${SITE_URL}/data.json?t=${now.getTime()}`, { cache: "no-store" });
+    const res = await fetch(`${SITE_URL}/series.json?t=${now.getTime()}`, { cache: "no-store" });
     if (res.ok) {
-      const data = await res.json();
-      for (const c of data.components || [])
-        if (Array.isArray(c.series) && c.series.every((p) => typeof p[0] === "string" && Number.isFinite(p[1])))
-          previous[c.slug] = c.series;
+      for (const [slug, s] of Object.entries(await res.json())) if (valid(s)) previous[slug] = s;
+    } else {
+      const old = await fetch(`${SITE_URL}/data.json?t=${now.getTime()}`, { cache: "no-store" });
+      if (old.ok) for (const c of (await old.json()).components || []) if (valid(c.series)) previous[c.slug] = c.series;
     }
   } catch {
     previous = {};
@@ -70,7 +74,9 @@ const series = {};
 for (const { slug } of sites) {
   const old = previous[slug] || [];
   const since = old.length ? old.at(-1)[0] : yearAgo;
-  const commits = await pages(`/repos/${repository}/commits?path=${encodeURIComponent(`history/${slug}.yml`)}&since=${since}`, 10);
+  // A year at one response-time commit an hour is about 8,800 commits (89 pages); 100 pages
+  // leave room for status changes. An incremental run normally needs one page.
+  const commits = await pages(`/repos/${repository}/commits?path=${encodeURIComponent(`history/${slug}.yml`)}&since=${since}`, 100);
   const fresh = seriesFromCommits(commits.map((c) => ({ date: c.commit.author?.date || c.commit.committer?.date, message: c.commit.message })));
   series[slug] = mergeSeries(old, fresh, yearAgo);
 }

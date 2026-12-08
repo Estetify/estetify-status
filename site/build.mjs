@@ -54,6 +54,8 @@ export const build = ({ repo, api, out, now }) => {
   for (const c of model.components) write(`history/${c.slug}/index.html`, componentPage(model, c, now));
   for (const i of model.incidents) write(`incident/${i.number}/index.html`, incidentPage(model, i, now));
 
+  // data.json is polled by every open page once a minute, so it stays small. The year of
+  // response times goes to series.json, which only site/fetch.mjs reads back.
   const { components, ...rest } = model;
   write(
     "data.json",
@@ -62,10 +64,10 @@ export const build = ({ repo, api, out, now }) => {
       components: components.map(({ periods, ...c }) => ({
         ...c,
         periods: Object.fromEntries(Object.entries(periods).map(([k, p]) => [k, { uptime: p.uptime, avgMs: p.avgMs }])),
-        series: (fetched.series || {})[c.slug] || [],
       })),
     }),
   );
+  write("series.json", JSON.stringify(Object.fromEntries(components.map((c) => [c.slug, (fetched.series || {})[c.slug] || []]))));
 
   write("estetify.css", css);
   write("page.js", js);

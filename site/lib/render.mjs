@@ -136,9 +136,7 @@ const charts = (c, now, large) =>
     (k) =>
       `<div class="pv pv-${k}">${chart(c.periods[k].series, {
         from: new Date(now.getTime() - PERIOD_MS[k]),
-        to: now,
         label: PERIOD_WORDS[k],
-        hours: k === "day",
         large,
       })}</div>`,
   ).join("");
