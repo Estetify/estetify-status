@@ -48,6 +48,7 @@ jobs:
       contents: read
       issues: read
       actions: read # time of the last Upptime run ("ostatnie sprawdzenie")
+      pages: read # the site's address, read by configure-pages
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,15 +58,22 @@ jobs:
           node-version: 22
       - name: Test the generator
         run: node --test site/test/*.test.mjs
+      # The public address comes from the repository's Pages settings: the github.io
+      # sub-path today, the custom domain with root-relative links once one is set there.
+      - id: pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Read issues, comments and response times
         env:
           GITHUB_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
         run: |
           full=""
           if [ "$EVENT" = "workflow_dispatch" ] || { [ "$EVENT" = "schedule" ] && [ "$(date -u +%H)" = "03" ]; }; then full="--full"; fi
           node site/fetch.mjs --repo . --out "$RUNNER_TEMP/api-data.json" $full
       - name: Build
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
         run: node site/build.mjs --repo . --api "$RUNNER_TEMP/api-data.json" --out _site
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:

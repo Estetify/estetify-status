@@ -70,10 +70,13 @@ When it lapses Upptime stops checking and committing; the page keeps working on 
 says so ("Brak aktualnych danych" after 30 minutes without a check). Our workflow uses only
 `GITHUB_TOKEN` and is not affected.
 
-**Custom domain.** Change `SITE_URL` in `site/config.mjs` to `https://status.estetify.pl`,
-set the domain in the repository's Pages settings, and replace
-`https://estetify.github.io/estetify-status` in `.upptimerc.yml` (site icons used by the
-README, and Upptime's own unused site build).
+**Custom domain.** The page's address is not in the code: the workflow reads it from the
+repository's Pages settings (`actions/configure-pages`, `base_url`) on every build. Setting a
+custom domain there makes the next build use root-relative links and that domain in its
+absolute URLs. Upptime's own references (the `icon`, `themeUrl`, `logoUrl`, `favicon` and
+`faviconSvg` URLs and `baseUrl` in `.upptimerc.yml`, and the links Upptime writes into this
+README) are changed by hand in a separate commit; the github.io address redirects to the
+custom domain, so they keep working until then.
 
 ## 📄 License
 

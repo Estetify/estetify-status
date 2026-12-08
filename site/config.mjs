@@ -1,6 +1,14 @@
-// The public address of the status page. The only value to change when the page moves
-// to its own domain: "https://status.estetify.pl" (no trailing slash, no path).
-export const SITE_URL = "https://estetify.github.io/estetify-status";
+// The public address of the status page, without a trailing slash. CI sets SITE_URL to the
+// base_url of the repository's Pages site (actions/configure-pages), so setting a custom
+// domain in the Pages settings moves every link and URL with the next build. The API
+// reports http:// until HTTPS is enforced; the page is only ever linked over https.
+// Local builds and tests without SITE_URL get the github.io address.
+export const siteUrl = (raw = process.env.SITE_URL ?? "https://estetify.github.io/estetify-status") => {
+  if (!raw) throw new Error("SITE_URL is set but empty: the Pages configuration step gave no base_url");
+  const u = new URL(raw);
+  return `https://${u.host}${u.pathname.replace(/\/+$/, "")}`;
+};
+export const SITE_URL = siteUrl();
 
 export const REPOSITORY = "Estetify/estetify-status";
 

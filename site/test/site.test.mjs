@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -6,6 +7,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { build } from "../build.mjs";
+import { siteUrl } from "../config.mjs";
 import { chart } from "../lib/chart.mjs";
 import { buildModel, dayStrip, overallState, parseMaintenance, parseSites, seriesFromCommits } from "../lib/data.mjs";
 import { duration, markdown, percent } from "../lib/format.mjs";
@@ -134,7 +136,9 @@ test("Polish formatting", () => {
   assert.equal(markdown("[x](javascript:alert(1))"), "<p>[x](javascript:alert(1))</p>");
 });
 
-test("full build: every page and file, only same-origin resources, no GitHub API or third parties", () => {
+// Builds with the real CLI in a child process, as CI does, so SITE_URL is read from the
+// environment exactly as the workflow passes it (the base_url of the Pages site).
+const fullBuild = (siteUrl) => {
   const dir = mkdtempSync(join(tmpdir(), "status-"));
   const repo = join(dir, "repo");
   mkdirSync(join(repo, "history"), { recursive: true });
@@ -144,31 +148,83 @@ test("full build: every page and file, only same-origin resources, no GitHub API
   writeFileSync(join(repo, "history/summary.json"), JSON.stringify(input.summary));
   for (const [slug, h] of Object.entries(input.history))
     writeFileSync(join(repo, `history/${slug}.yml`), Object.entries(h).map(([k, v]) => `${k}: ${v}`).join("\n"));
+  writeFileSync(join(dir, "api.json"), JSON.stringify(input));
   const out = join(dir, "out");
-  build({ repo, api: input, out, now: fx.NOW });
+  const env = { ...process.env };
+  delete env.SITE_URL;
+  if (siteUrl !== undefined) env.SITE_URL = siteUrl;
+  execFileSync(process.execPath, [join(repoRoot, "site/build.mjs"), "--repo", repo, "--api", join(dir, "api.json"), "--out", out, "--now", fx.NOW.toISOString()], { env, stdio: "pipe" });
+  return out;
+};
 
-  for (const f of ["index.html", "404.html", "data.json", "zdarzenia/index.html", "history/app/index.html", "incident/21/index.html", "estetify.css", "page.js", "logo.svg", "manifest.json", "fonts/inter-latin-400.woff2"])
-    assert.ok(statSync(join(out, f)).size > 0, f);
-
-  const files = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(d, e.name)) : [join(d, e.name)]));
-  for (const f of files(out).filter((f) => /\.(html|js|css|json)$/.test(f))) {
-    const text = readFileSync(f, "utf8");
-    assert.doesNotMatch(text, /api\.github\.com|githubusercontent\.com|duckduckgo|googleapis|gstatic/, f);
-    if (f.endsWith(".html")) {
-      for (const [, attr, value] of text.matchAll(/\s(src|href)="([^"]+)"/g)) {
-        const external = /^https:\/\/(app\.estetify\.pl|www\.estetify\.pl)\/?$|^mailto:biuro@estetify\.pl$/.test(value);
-        assert.ok(value.startsWith("/estetify-status/") || external || /^#/.test(value) || /^https:\/\/www\.estetify\.pl\/$/.test(value), `${f}: ${attr}=${value}`);
-      }
-      assert.doesNotMatch(text, /health\/ready|health\/sms/, f);
-    }
-  }
-  const data = JSON.parse(readFileSync(join(out, "data.json"), "utf8"));
-  assert.equal(data.components.length, 4);
-  assert.equal(data.components[0].series, undefined, "data.json is polled every minute and carries no series");
-  const series = JSON.parse(readFileSync(join(out, "series.json"), "utf8"));
-  assert.deepEqual(Object.keys(series), ["app", "self-booking", "sms", "website"]);
-  assert.ok(series.app.length > 0);
+test("site URL: trailing slash dropped, http from the Pages API upgraded, empty refused", () => {
+  assert.equal(siteUrl("https://estetify.github.io/estetify-status/"), "https://estetify.github.io/estetify-status");
+  assert.equal(siteUrl("http://status.estetify.pl/"), "https://status.estetify.pl");
+  assert.equal(siteUrl("https://status.estetify.pl"), "https://status.estetify.pl");
+  assert.throws(() => siteUrl(""), /SITE_URL is set but empty/);
 });
+
+// [SITE_URL passed to the build, base path, origin]. undefined is a local build.
+const BASES = [
+  [undefined, "/estetify-status", "https://estetify.github.io"],
+  ["https://estetify.github.io/estetify-status", "/estetify-status", "https://estetify.github.io"],
+  ["http://status.estetify.pl/", "", "https://status.estetify.pl"],
+];
+
+for (const [given, base, origin] of BASES) {
+  test(`full build at ${given ?? "the default address"}: every page and file, only same-origin resources under "${base}/"`, () => {
+    const out = fullBuild(given);
+
+    for (const f of ["index.html", "404.html", "data.json", "series.json", "zdarzenia/index.html", "history/app/index.html", "incident/21/index.html", "estetify.css", "page.js", "logo.svg", "manifest.json", "fonts/inter-latin-400.woff2"])
+      assert.ok(statSync(join(out, f)).size > 0, f);
+
+    const files = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(d, e.name)) : [join(d, e.name)]));
+    for (const f of files(out).filter((f) => /\.(html|js|css|json)$/.test(f))) {
+      const text = readFileSync(f, "utf8");
+      assert.doesNotMatch(text, /api\.github\.com|githubusercontent\.com|duckduckgo|googleapis|gstatic/, f);
+      if (base === "") assert.doesNotMatch(text, /estetify-status|github\.io/, f);
+      if (f.endsWith(".html")) {
+        for (const [, attr, value] of text.matchAll(/\s(src|href)="([^"]+)"/g)) {
+          const external = /^https:\/\/(app\.estetify\.pl|www\.estetify\.pl)\/?$|^mailto:biuro@estetify\.pl$/.test(value);
+          const local = value.startsWith(`${base}/`) && !value.startsWith("//");
+          assert.ok(local || external || /^#/.test(value), `${f}: ${attr}=${value}`);
+          // Every same-origin link resolves to a file of the build.
+          if (local) {
+            const path = value.slice(base.length).split("?")[0].replace(/^\//, "");
+            assert.ok(statSync(join(out, path.endsWith("/") || path === "" ? join(path, "index.html") : path)).isFile(), `${f}: ${value} is not in the build`);
+          }
+        }
+        assert.match(text, new RegExp(`data-base="${base}"`), f);
+        assert.doesNotMatch(text, /health\/ready|health\/sms/, f);
+      }
+    }
+
+    const home = readFileSync(join(out, "index.html"), "utf8");
+    assert.match(home, new RegExp(`<link rel="stylesheet" href="${base}/estetify\\.css\\?v=`));
+    assert.match(home, new RegExp(`<script src="${base}/page\\.js\\?v=`));
+    assert.match(home, new RegExp(`href="${base}/history/app/"`));
+    assert.match(home, new RegExp(`href="${base}/incident/21/"`));
+    assert.match(home, new RegExp(`<meta property="og:url" content="${origin}${base}/">`));
+    assert.match(home, new RegExp(`<meta property="og:image" content="${origin}${base}/logo-512\\.png">`));
+    const service = readFileSync(join(out, "history/app/index.html"), "utf8");
+    assert.match(service, new RegExp(`<a href="${base}/">← Wszystkie usługi</a>`));
+    assert.match(service, new RegExp(`<meta property="og:url" content="${origin}${base}/history/app/">`));
+    assert.match(readFileSync(join(out, "404.html"), "utf8"), new RegExp(`href="${base}/">stronie głównej statusu`));
+
+    // The once-a-minute refresh: page.js fetches data-base + "/data.json", a file of the build.
+    assert.match(readFileSync(join(out, "page.js"), "utf8"), /fetch\(base \+ "\/data\.json\?t=" \+ t/);
+    const manifest = JSON.parse(readFileSync(join(out, "manifest.json"), "utf8"));
+    assert.equal(manifest.start_url, `${base}/`);
+    assert.deepEqual(manifest.icons.map((i) => i.src), [`${base}/logo-192.png`, `${base}/logo-512.png`]);
+
+    const data = JSON.parse(readFileSync(join(out, "data.json"), "utf8"));
+    assert.equal(data.components.length, 4);
+    assert.equal(data.components[0].series, undefined, "data.json is polled every minute and carries no series");
+    const series = JSON.parse(readFileSync(join(out, "series.json"), "utf8"));
+    assert.deepEqual(Object.keys(series), ["app", "self-booking", "sms", "website"]);
+    assert.ok(series.app.length > 0);
+  });
+}
 
 // Chart helpers: a series of [iso, ms] at the given minutes before NOW.
 const at = (...minutesAgo) => minutesAgo.map((m, i) => [new Date(fx.NOW.getTime() - m * 60000).toISOString(), 300 + i * 10]);
