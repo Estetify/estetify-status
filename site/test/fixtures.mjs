@@ -57,6 +57,8 @@ export const allUp = () => ({
   comments: [],
   lastRun: { at: minutesAgo(4), workflow: "uptime.yml", event: "schedule" },
   now: NOW,
+  // The fixtures span weeks before the real cutoff; the cutoff tests set their own.
+  monitoringStartsAt: null,
 });
 
 export const ISSUE_URL = (n) => `https://api.github.com/repos/Estetify/estetify-status/issues/${n}`;
@@ -101,6 +103,7 @@ export const noData = () => ({
   comments: [],
   lastRun: null,
   now: NOW,
+  monitoringStartsAt: null,
 });
 
 export const addedLater = () => {

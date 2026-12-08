@@ -13,7 +13,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
-import { REPOSITORY, SITE_URL } from "./config.mjs";
+import { MONITORING_STARTS_AT, REPOSITORY, SITE_URL } from "./config.mjs";
 import { mergeSeries, parseSites, seriesFromCommits } from "./lib/data.mjs";
 
 const API = "https://api.github.com";
@@ -49,6 +49,9 @@ const pages = async (path, max) => {
 
 const now = new Date();
 const yearAgo = new Date(now.getTime() - YEAR).toISOString();
+// Response times before the monitoring cutoff are neither fetched nor kept. Incident issues
+// and their comments are not cut off.
+const seriesSince = new Date(Math.max(new Date(yearAgo).getTime(), new Date(MONITORING_STARTS_AT).getTime())).toISOString();
 const sites = parseSites(readFileSync(join(values.repo, ".upptimerc.yml"), "utf8"));
 
 // The previous snapshot from the live site: its series let us fetch only new commits.
@@ -73,12 +76,12 @@ if (!values.full) {
 const series = {};
 for (const { slug } of sites) {
   const old = previous[slug] || [];
-  const since = old.length ? old.at(-1)[0] : yearAgo;
+  const since = old.length ? old.at(-1)[0] : seriesSince;
   // A year at one response-time commit an hour is about 8,800 commits (89 pages); 100 pages
   // leave room for status changes. An incremental run normally needs one page.
   const commits = await pages(`/repos/${repository}/commits?path=${encodeURIComponent(`history/${slug}.yml`)}&since=${since}`, 100);
   const fresh = seriesFromCommits(commits.map((c) => ({ date: c.commit.author?.date || c.commit.committer?.date, message: c.commit.message })));
-  series[slug] = mergeSeries(old, fresh, yearAgo);
+  series[slug] = mergeSeries(old, fresh, seriesSince);
 }
 
 const strip = (i) => ({

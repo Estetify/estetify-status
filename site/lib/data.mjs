@@ -1,7 +1,7 @@
 // Turns Upptime's committed files and the repository's issues into the page model.
 // Pure functions: no network, no file system, `now` is passed in.
 
-import { DAYS_IN_STRIP, STALE_AFTER_MINUTES } from "../config.mjs";
+import { DAYS_IN_STRIP, MONITORING_STARTS_AT, STALE_AFTER_MINUTES, TIME_ZONE } from "../config.mjs";
 
 const DAY = 86400000;
 
@@ -67,10 +67,22 @@ const percent = (s) => {
 };
 
 const isoDay = (d) => new Date(d).toISOString().slice(0, 10);
+// The calendar day in Warsaw: the cutoff is Warsaw midnight, which is still the day before in UTC.
+const localDayFmt = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" });
+const localDay = (d) => localDayFmt.format(new Date(d));
 
-/** One cell per UTC day, oldest first, from Upptime's dailyMinutesDown. */
+/** Points at or after the cutoff; no cutoff keeps them all. */
+export const fromCutoff = (series, cutoff) => (cutoff ? (series || []).filter(([t]) => new Date(t) >= new Date(cutoff)) : series || []);
+
+/** The later of two instants as an ISO string; either may be missing. */
+const later = (a, b) => (!a ? b || null : !b ? a : new Date(a) >= new Date(b) ? a : new Date(b).toISOString());
+
+/**
+ * One cell per UTC day, oldest first, from Upptime's dailyMinutesDown. Days before the
+ * Warsaw calendar day on which monitoring started are "no data".
+ */
 export const dayStrip = (dailyMinutesDown, monitoringStart, now, days = DAYS_IN_STRIP) => {
-  const firstDay = monitoringStart ? isoDay(monitoringStart) : null;
+  const firstDay = monitoringStart ? localDay(monitoringStart) : null;
   const cells = [];
   for (let i = days - 1; i >= 0; i--) {
     const date = isoDay(now.getTime() - i * DAY);
@@ -141,9 +153,11 @@ export const parseMaintenance = (body) => {
  * @param {object[]} input.comments      issue comments of the repository
  * @param {{at:string, conclusion:string}|null} input.lastRun latest Uptime CI run
  * @param {Date} input.now
+ * @param {string|null} [input.monitoringStartsAt] cutoff, MONITORING_STARTS_AT unless given
  */
 export const buildModel = (input) => {
   const now = input.now;
+  const cutoff = input.monitoringStartsAt === undefined ? MONITORING_STARTS_AT : input.monitoringStartsAt;
   const summaryBySlug = new Map((input.summary || []).map((s) => [s.slug, s]));
   const names = new Map(input.sites.map((s) => [s.slug, s.name]));
   const nameOf = (slug) => names.get(slug) || summaryBySlug.get(slug)?.name || slug;
@@ -151,13 +165,15 @@ export const buildModel = (input) => {
   const components = input.sites.map(({ slug, name }) => {
     const sum = summaryBySlug.get(slug) || {};
     const hist = (input.history || {})[slug] || {};
-    const series = (input.series || {})[slug] || [];
+    const series = fromCutoff((input.series || {})[slug], cutoff);
     const status = ["up", "down", "degraded"].includes(hist.status)
       ? hist.status
       : ["up", "down", "degraded"].includes(sum.status)
         ? sum.status
         : "unknown";
-    const firstSeen = [hist.startTime, series[0]?.[0]].filter(Boolean).sort()[0] || null;
+    // Upptime's startTime is the setup evening; the page counts from the cutoff.
+    const started = hist.startTime ? later(hist.startTime, cutoff) : null;
+    const firstSeen = [started, series[0]?.[0]].filter(Boolean).sort()[0] || null;
     const periods = {};
     for (const [key, p] of Object.entries(PERIODS)) {
       const since = new Date(now.getTime() - p.ms).toISOString();
@@ -174,7 +190,7 @@ export const buildModel = (input) => {
       slug,
       name,
       status,
-      since: hist.startTime || null,
+      since: started,
       lastChange: hist.lastUpdated || null,
       uptimeAll: percent(sum.uptime),
       // While monitoring is younger than the year of points we keep, "since the start" is

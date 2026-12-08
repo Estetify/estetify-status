@@ -10,13 +10,13 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-import { SITE_URL, basePath } from "./config.mjs";
-import { buildModel, parseHistory, parseSites } from "./lib/data.mjs";
+import { MONITORING_STARTS_AT, SITE_URL, basePath } from "./config.mjs";
+import { buildModel, fromCutoff, parseHistory, parseSites } from "./lib/data.mjs";
 import { componentPage, historyPage, homePage, incidentPage, notFoundPage } from "./lib/render.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-export const build = ({ repo, api, out, now }) => {
+export const build = ({ repo, api, out, now, monitoringStartsAt = MONITORING_STARTS_AT }) => {
   const read = (p) => readFileSync(join(repo, p), "utf8");
   const sites = parseSites(read(".upptimerc.yml"));
   const summary = existsSync(join(repo, "history/summary.json")) ? JSON.parse(read("history/summary.json")) : [];
@@ -36,6 +36,7 @@ export const build = ({ repo, api, out, now }) => {
     comments: fetched.comments || [],
     lastRun: fetched.lastRun || null,
     now,
+    monitoringStartsAt,
   });
 
   const css = readFileSync(join(here, "static/estetify.css"), "utf8");
@@ -67,7 +68,7 @@ export const build = ({ repo, api, out, now }) => {
       })),
     }),
   );
-  write("series.json", JSON.stringify(Object.fromEntries(components.map((c) => [c.slug, (fetched.series || {})[c.slug] || []]))));
+  write("series.json", JSON.stringify(Object.fromEntries(components.map((c) => [c.slug, fromCutoff((fetched.series || {})[c.slug], monitoringStartsAt)]))));
 
   write("estetify.css", css);
   write("page.js", js);

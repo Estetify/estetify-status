@@ -11,6 +11,11 @@ export const STALE_AFTER_MINUTES = 30;
 
 export const TIME_ZONE = "Europe/Warsaw";
 
+// Monitoring counts from here: 2026-12-08 00:00 in Warsaw. The measurements of the setup
+// evening (7 Dec) were tests and are left out of every figure, chart, day and date on the
+// page. Upptime's own files keep them; only incident issues are shown regardless.
+export const MONITORING_STARTS_AT = "2026-12-07T23:00:00.000Z";
+
 export const DAYS_IN_STRIP = 90;
 
 // Response times reach the chart only from Upptime's Response Time CI, started hourly from

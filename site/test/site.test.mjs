@@ -251,3 +251,64 @@ test("periods: each tab holds only its window, and its average is of those point
   assert.equal(app.avgMsAll, app.periods.year.avgMs, "monitoring younger than a year: since the start is the year");
   assert.equal(model(fx.noData()).components[0].periods.week.avgMs, null);
 });
+
+test("monitoring cutoff: earlier points, days and start dates are left out of the page", () => {
+  // The real setup: Upptime started at 22:43 Warsaw time on 7 Dec, the page counts from
+  // midnight Warsaw time on 8 Dec (23:00 UTC on 7 Dec).
+  const cutoff = "2026-12-07T23:00:00.000Z";
+  const now = new Date("2026-12-08T12:00:00Z");
+  const input = { ...fx.allUp(), now, monitoringStartsAt: cutoff, lastRun: { at: "2026-12-08T11:58:00Z", workflow: "uptime.yml", event: "schedule" } };
+  input.history = Object.fromEntries(fx.SITES.map((s) => [s.slug, { ...fx.history("up"), startTime: "2026-12-07T21:43:13.701Z" }]));
+  const before = [["2026-12-07T21:44:00Z", 900], ["2026-12-07T22:30:00Z", 800], ["2026-12-07T22:59:59Z", 700]];
+  const after = [["2026-12-08T07:33:00Z", 300], ["2026-12-08T08:33:00Z", 400], ["2026-12-08T09:33:00Z", 500]];
+  input.series = Object.fromEntries(fx.SITES.map((s) => [s.slug, [...before, ...after]]));
+  input.summary = input.summary.map((s) => ({ ...s, dailyMinutesDown: { "2026-12-07": 20 } }));
+  const m = model(input);
+  const app = m.components.find((c) => c.slug === "app");
+
+  for (const k of ["day", "week", "month", "year"]) assert.deepEqual(app.periods[k].series, after, k);
+  assert.equal(app.periods.week.avgMs, 400);
+  assert.equal(app.avgMsAll, 400);
+
+  // 7 Dec is a UTC day that holds the cutoff, but in Warsaw it is the day before: no data.
+  assert.equal(app.days.find((d) => d.date === "2026-12-07").state, "nodata");
+  assert.equal(app.days.at(-1).date, "2026-12-08");
+  assert.equal(app.days.at(-1).state, "up");
+  assert.equal(app.days.filter((d) => d.state !== "nodata").length, 1);
+
+  assert.equal(app.since, cutoff);
+  const home = homePage(m, now);
+  assert.match(home, /Bez przerw od 8 gru \(1 dzień pomiarów\)\./);
+  assert.match(home, /<span>8 gru, 08:33<\/span>/, "the chart starts at the first point after the cutoff");
+  const page = componentPage(m, app, now);
+  assert.match(page, /Sprawdzamy od 8 grudnia 2026\./);
+  // 7 Dec appears only as the tooltip of its grey "no data" cell.
+  assert.match(home, /title="7 gru: brak danych"/);
+  for (const html of [home, page]) assert.doesNotMatch(html.replace(/title="[^"]*: brak danych"/g, ""), /7 gru|7 grudnia|900 ms|800 ms|700 ms/);
+});
+
+test("monitoring cutoff: a later Upptime start and incidents before the cutoff are kept", () => {
+  const cutoff = "2026-12-07T23:00:00.000Z";
+  const input = { ...fx.withIncident(), monitoringStartsAt: cutoff };
+  input.issues = [...input.issues, { number: 3, title: "🛑 SMS is down", state: "closed", created_at: "2026-12-07T22:00:00Z", closed_at: "2026-12-07T22:10:00Z", labels: ["status", "sms"], author_association: "OWNER" }];
+  input.history.app = { ...input.history.app, startTime: "2026-12-10T08:00:00.000Z" };
+  const m = model(input);
+  assert.ok(m.incidents.some((i) => i.number === 3), "a real incident is never hidden by the cutoff");
+  assert.equal(m.components.find((c) => c.slug === "app").since, "2026-12-10T08:00:00.000Z");
+  assert.equal(m.components.find((c) => c.slug === "sms").since, cutoff);
+});
+
+test("monitoring cutoff: series.json carries no point before it", () => {
+  const dir = mkdtempSync(join(tmpdir(), "status-cutoff-"));
+  const repo = join(dir, "repo");
+  mkdirSync(join(repo, "history"), { recursive: true });
+  cpSync(join(repoRoot, "assets"), join(repo, "assets"), { recursive: true });
+  writeFileSync(join(repo, ".upptimerc.yml"), fx.UPPTIMERC);
+  const input = fx.allUp();
+  const out = join(dir, "out");
+  const cutoff = "2026-12-15T00:00:00.000Z";
+  build({ repo, api: input, out, now: fx.NOW, monitoringStartsAt: cutoff });
+  const series = JSON.parse(readFileSync(join(out, "series.json"), "utf8"));
+  assert.ok(series.app.length > 0 && series.app.length < input.series.app.length);
+  assert.ok(Object.values(series).flat().every(([t]) => t >= cutoff));
+});
